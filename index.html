@@ -265,7 +265,7 @@ const CLIP=[clipPlane];
 scene.add(new THREE.HemisphereLight(0xffffff,0x8a8f88,0.85));
 const sun=new THREE.DirectionalLight(0xffffff,0.75); sun.position.set(-40,80,60); scene.add(sun);
 const fill=new THREE.DirectionalLight(0xffffff,0.25); fill.position.set(60,30,-40); scene.add(fill);
-let needs=true; const ask=()=>{needs=true};
+let needs=true, idDirty=true; const ask=()=>{needs=true; idDirty=true};
 controls.addEventListener('change',ask);
 function V(x,y,z){return new THREE.Vector3(x*S,z*S,-y*S)}
 function mat(color,o={}){return new THREE.MeshLambertMaterial(Object.assign({color,clippingPlanes:CLIP},o))}
@@ -569,7 +569,7 @@ M.equip.forEach((e,i)=>{
   grp.traverse(o=>{if(o.isMesh){o.userData={type:'equip',i}; pickables.push(o)}});
   grp.userData.base=col; reg('equip',grp); eqMeshes.push(grp);
   const t=textSprite(e.tag,{h:.62,bg:'rgba(255,255,255,.82)'}); const zt=e.kind==='vtank'?(e.agit?e.agit+1700:e.top+400):e.z0+e.h+400;
-  t.position.copy(V(e.kind==='vtank'?e.x:(e.x0+e.x1)/2,e.kind==='vtank'?e.y:(e.y0+e.y1)/2,zt)); t.material.depthTest=true; t.center.set(.5,0); t.material.clippingPlanes=CLIP; t.renderOrder=5; reg('eqlabels',t);
+  t.position.copy(V(e.kind==='vtank'?e.x:(e.x0+e.x1)/2,e.kind==='vtank'?e.y:(e.y0+e.y1)/2,zt)); t.material.depthTest=true; t.center.set(.5,0); t.material.clippingPlanes=CLIP; t.renderOrder=5; t.userData.own={k:['eq:'+i]}; reg('eqlabels',t);
 });
 // tank-top nozzles from the nozzle orientation drawings 27200-8: neck + flange, a blind cover where nothing is piped; marks shown when close
 const NOZL=(window.__nzL=[]);
@@ -589,7 +589,7 @@ if(M.extra.nozlab){const XL=M.extra.nozlab, mk=new THREE.InstancedMesh(new THREE
   NWDX.eqExtra.forEach((g,j)=>{const me=nwdMesh(g,EQC.box); me.userData={type:'nwdeq',i:j}; reg('equip',me); pickables.push(me);
     const name=g.m[0]; if(name==='EQUIP_MODEL'||done.has(name)) return; done.add(name);
     const b=me.geometry.boundingBox, t=textSprite(name==='P2307'?'P2307 图层第二台泵':name,{h:.62,bg:'rgba(255,255,255,.82)'});
-    t.position.set((b.min.x+b.max.x)/2,b.max.y+.4,(b.min.z+b.max.z)/2); t.material.depthTest=true; t.center.set(.5,0); t.material.clippingPlanes=CLIP; t.renderOrder=5; reg('eqlabels',t)})})();
+    t.position.set((b.min.x+b.max.x)/2,b.max.y+.4,(b.min.z+b.max.z)/2); t.material.depthTest=true; t.center.set(.5,0); t.material.clippingPlanes=CLIP; t.renderOrder=5; t.userData.own={nwdeq:name}; reg('eqlabels',t)})})();
 
 /* ---------- pipes ---------- */
 const GCOL={'菌剂':0x8a55b5,'工艺水':0x2f8f5b,'压缩空气':0x3d9ad6,'热水':0xd2463f,'循环冷却水':0x17a2a0,'蒸汽/冷凝':0xe0782f,'助剂/化学品':0xc9a21f,'污水':0x6e5a44,'总管（ZZY-1）':0x5f7591,'其他':0x888888};
@@ -1054,21 +1054,21 @@ const short=s=>String(s||'').replace(/[（(][^）)]*[）)]/g,'').trim();
       if(p&&p.c.length) txt=[...new Set(p.c.map(x=>short(x[1])))].join(' / ')+' DN'+p.vi.dn;
       else if(v[12]) txt=v[12];
       else txt='阀门'+(p?' DN'+p.vi.dn:'')}
-    lbl(SV,txt,v[0],v[1],v[2]+Math.max(160,v[9]*1.2),{h:.46,bg:'rgba(238,241,243,.93)',fg:'#2f3b44'})});
+    lbl(SV,txt,v[0],v[1],v[2]+Math.max(160,v[9]*1.2),{h:.46,bg:'rgba(238,241,243,.93)',fg:'#2f3b44'}).userData.own={v:i}});
   // instruments (loop function from the piping drawing + device name) and gas detectors
   const SI=lblSet('instrlabels',50,12,.7);
   (XM.instr||[]).forEach((t,i)=>{const tags=(EI.iinfo||[])[i]||[], d=tags.map(x=>(EI.idev||{})[x]).find(q=>q&&(q.name||q.dsx));
     const nm=d?short(d.name||d.dsx.type):(T2109RE.test(t[3])?'成套设备仪表':'');
-    lbl(SI,t[3]+(nm?' '+nm:''),t[0],t[1],t[2]+330,{h:.46,bg:'rgba(226,238,252,.94)',fg:'#1d4f91'})});
-  (XM.gas||[]).forEach(g=>lbl(SI,g[3]+' '+short(g[4])+'检测器',g[0],g[1],g[2]+350,{h:.46,bg:'rgba(226,238,252,.94)',fg:'#1d4f91'}));
+    lbl(SI,t[3]+(nm?' '+nm:''),t[0],t[1],t[2]+330,{h:.46,bg:'rgba(226,238,252,.94)',fg:'#1d4f91'}).userData.own={ins:i}});
+  (XM.gas||[]).forEach((g,gi)=>{lbl(SI,g[3]+' '+short(g[4])+'检测器',g[0],g[1],g[2]+350,{h:.46,bg:'rgba(226,238,252,.94)',fg:'#1d4f91'}).userData.own={k:['x:gas:'+gi]}});
   // electrical consumers: motor power, LV board / circuit, VFD
   const SE=lblSet('eleclabels',90,25,.9);
-  M.equip.forEach(e=>{const L=(EI.einfo||{})[e.tag]; if(!L) return; let k=0;
+  M.equip.forEach((e,ei)=>{const L=(EI.einfo||{})[e.tag]; if(!L) return; let k=0;
     const z0=e.kind==='vtank'?(e.agit?e.agit+1700:e.top+400):e.z0+e.h+400, x=e.kind==='vtank'?e.x:(e.x0+e.x1)/2, y=e.kind==='vtank'?e.y:(e.y0+e.y1)/2;
     L.forEach(q=>{const eq=q.eq||{}, cs=q.cables||[], pw=cs.find(c=>c.no===(q.alias||q.tag)); if(!eq.kw&&!pw) return;
       const brd=pw?pw.from.replace(/^.*?([A-Z]{2,4}-\d{4}).*$/,'$1'):'';
       const txt=q.tag+(eq.kw?' '+eq.kw+'kW':'')+(brd?' · '+brd:'')+(pw&&/BP/.test(pw.model)?' · 变频':'');
-      lbl(SE,txt,x,y,z0+560+k*520,{h:.5,bg:'rgba(255,243,224,.94)',fg:'#8a4b08'}); k++})});
+      lbl(SE,txt,x,y,z0+560+k*520,{h:.5,bg:'rgba(255,243,224,.94)',fg:'#8a4b08'}).userData.own={k:['eq:'+ei]}; k++})});
 })();
 /* ---------- issues ---------- */
 const SEVC={A:'#c62f2f',B:'#c98a12',C:'#5d6f7a'};
@@ -1543,7 +1543,7 @@ function notesPane(){
     <li><b>设备清单核对</b>：按设备一览表 17200-4、设备布置图 27200-1 和给排水 08200-4 补画了模型里原来没有的设备：P2205A/B 热水循环水泵、T2206 全自动软水装置、X2201/X2202 减温减压器（热工）；P2304 材料给料泵、P2306A/B 消泡剂给料泵、P2305A/P2315B/C 药剂计量泵撬、P2311 废水泵；事故水转输泵房的 P20001A（电动自吸泵）、P20001B（柴油自吸泵，带柴油油箱）和两台控制柜。泵的外形借用 P2309A 的 NWD 泵体示意，减温减压器和软水装置高度示意。一览表里的 M2409 浓缩脱水设备在布置图上没有位置，没画；P0000 备用泵放仓库；P2312/P2313 浆液泵随打浆罐成套；C2312 空压机就是模型里的 C1001。</li>
     <li><b>T2203 热水循环水箱和热工管道</b>：取热工 B9312-09200（盖章扫描版）。水箱按水箱配管图画（φ3600×3200，罐底 EL0.30，顶 EL3.50，东侧外爬梯、人孔、液位计）；出水、循环泵、供水立管、回水、软化水补水、蒸汽、减温水、溢流排水、通气管的平面位置在 400 dpi 下从热工管道布置图 09200-8 量取（比例按柱距校准，水箱中心和设备布置图只差 9 mm），标高取图注（0.400、4.50、gd0.40）和 A 向图尺寸（1070 / 1000 / 800）。管廊上的 DN100 总管 ZZLS-1 判定为 27200 断面表里的“LS-100 热工专业”蒸汽管（NWD 外径 108，底稿按 DN50 画，已改正），从它的末端接到水箱。和管道专业 HWS/HWR-230303 的交接点、X2202 出口到管廊、两根减温水管是推定或示意，已列入问题“热工管道”。所有新管都做了和已有管道、钢梁、钢柱、设备、平台板的净距检查。罐内 4 台汽水混合器没画。</li>
     <li><b>厂外排管 WW-231102</b>：取园区外排管图纸（2026.11：01 说明、02 公共管廊布置图、03 外排管平立面图、04 Z1 段断面图、05 材料表）和 27200-3.4《界外污水管》。02 图里嵌着本厂总平面，用其中 28 个坐标标注把 02 换到测量坐标，再按用地红线换到模型坐标，Z1 管廊正好落在总图上已有的管廊位置（差约 0.2 m）。厂房外到 Z1 按 27200-3.4 平面（沿厂外蒸汽管架，管中 EL5.178）；管廊上按 03 立面的里程和管底标高（绝对标高，模型按 ±0.000 = 4.25 换算），在苏海路侧（西侧）挑臂柱中心线外 1280，经两处跨路抬高段、70 m 大跨和 Z1-128~131 段，到 Z1-131~132 之间经球阀、止回阀对接赛科污水管道；驼峰顶 DN25 排气阀、驼峰下游 DN25 排净管按 03 画。Z1-094~133 的管廊只画柱、四层横梁、西侧挑臂和托管那一层的纵梁、次梁（示意）。图纸之间不一致的地方列在问题“厂房外污水管”。</li>
-    <li><b>标签</b>：阀门（位号或阀门名称 + 口径）、仪表（图上回路号 + 仪表名称）、电气（设备位号 + 电机功率 + 配电柜 + 变频）各有一层标签，拉近时显示，可在图层里单独关闭；所有文字标签都做深度测试，被设备、管道、钢结构挡住的部分不显示，标签从锚点往上长。</li>
+    <li><b>标签</b>：阀门（位号或阀门名称 + 口径）、仪表（图上回路号 + 仪表名称）、电气（设备位号 + 电机功率 + 配电柜 + 变频）各有一层标签，拉近时显示，可在图层里单独关闭；标签总是浮在它所标注的构件上层，只被其他构件挡住：阀门标签不被阀门本体和它所在的那段管子挡，仪表标签不被仪表和所在那段管子（或所在设备）挡，设备和电气标签不被该设备挡，管口标签不被管口、所在储罐和接管的那一段挡，管架号不被该管架和那段管子挡（“那段管子”指穿过它的那一段直管，含两端法兰和弯头起点；同一根管线拐弯以后的其他管段仍算其他构件）。轴网、房间、管廊编号等不属于某个构件的标签照常被模型挡住。标签从锚点往上长。</li>
     <li><b>阀门配套、仪表、电气信息</b>：点选阀门显示阀门名称、型号、规格、材质、标准和配套的法兰、垫片、螺柱、螺母（取该管线轴测图材料表，按口径匹配；同口径有几种阀门时再按外形区分，分不开的全部列出）；带位号的控制阀、开关阀、流量计和管道仪表显示仪表索引、DCS I/O、报警联锁设定值、联锁动作、信号电缆和仪表数据表全部参数；泵、搅拌器等设备显示电机功率、配电柜回路、动力电缆、变频、现场操作柱和 DCS 信号电缆。T2109A/B 成套设备和热工专业的仪表不在仪表专业的表里，信息卡里有说明。</li>
     <li><b>储罐全部管口标注</b>：每个管口拉近时显示“管口号 + 中文名称”。罐顶管口取 27200-8 俯视图；接了管的侧面 / 罐底管口取管道布置图的管端位置，名称取 27200-8 管口表；没接管的侧面管口方位取 27200-8 上管口号的位置，标高图上没有，按管口类型放在常规高度（橙色标签和橙色点，点开有说明）；没有管口方位图的 T2109A/B、T2301、T2302、T2309、T2312、T2313 管口号取轴测图端点注（如 N1-50-PN16-RF），名称按所接管线推定，图上没有管口号的写“—”；T2305 的方位图没画罐体俯视圆，按图上管口号的位置估计；T2203 取热工水箱配管图的件号和名称。T2107A/B 的 N8 在方位图上有、管口表里漏列。</li>
     <li><b>储罐顶部管口</b>：取管口方位图 B9312-27200-8 俯视图上每个管口的位置（图上 1 单位 = 33.3 mm，0° 朝北）和法兰大小，管口符号、通径、用途取图中管口表；已接管的管口用管道图的管端位置核对，61 处平均相差 5 mm。未接管的管口（人孔、视镜、预留口、呼吸阀接口、仪表口等）按盲板画出。没有方位图的储罐只画了接管的顶部管口；侧面管口没有画。拉近时显示管口号。</li>
@@ -1610,6 +1610,134 @@ applyTheme();
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme);
 new MutationObserver(applyTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 
+/* ---------- labels: hidden by other parts, never by the part they label ---------- */
+// ID pass: every opaque mesh writes (owner code, view depth) of its nearest surface into a float target. Owner codes exist
+// only for parts some label belongs to (valve:i, line:K, eq:i, x:instr:i, x:noz:j, x:nozx:j, x:shoe:j ...), all else is 1.
+// An owner-aware label skips the normal depth test; its shader looks up the pixel: something nearer than the label hides it,
+// unless that surface is one of the label's own parts - or its pipe line, and then only inside the label's pipe run
+// (the straight run through the valve / instrument / nozzle / support, with its flanges and the start of the elbows).
+const ID={ok:false, active:false};
+(function(){const r=renderer;
+  ID.ok=!!(r.capabilities.isWebGL2&&r.extensions.get('EXT_color_buffer_float')); if(!ID.ok) return;
+  ID.rt=new THREE.WebGLRenderTarget(1,1,{type:THREE.FloatType,format:THREE.RGBAFormat,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthBuffer:true,stencilBuffer:false});
+  ID.rt.texture.generateMipmaps=false;
+  ID.dummy=new THREE.DataTexture(new Float32Array([1,0,0,0]),1,1,THREE.RGBAFormat,THREE.FloatType); ID.dummy.needsUpdate=true;
+  ID.mat=new THREE.ShaderMaterial({uniforms:{uCode:{value:1},uMode:{value:0},uTex:{value:ID.dummy},uW:{value:1}},side:THREE.DoubleSide,clipping:true,clippingPlanes:CLIP,
+    vertexShader:`#include <common>
+#include <logdepthbuf_pars_vertex>
+#include <clipping_planes_pars_vertex>
+attribute float aOwn; uniform float uCode; uniform int uMode; uniform sampler2D uTex; uniform int uW;
+varying float vCode; varying float vVZ;
+void main(){
+#include <begin_vertex>
+#include <project_vertex>
+#include <logdepthbuf_vertex>
+#include <clipping_planes_vertex>
+  if(uMode==1){int id=gl_InstanceID; vCode=texelFetch(uTex,ivec2(id-(id/uW)*uW,id/uW),0).r;} else if(uMode==2) vCode=aOwn; else vCode=uCode;
+  vVZ=-mvPosition.z;
+}`,
+    fragmentShader:`#include <common>
+#include <logdepthbuf_pars_fragment>
+#include <clipping_planes_pars_fragment>
+varying float vCode; varying float vVZ;
+void main(){
+#include <clipping_planes_fragment>
+#include <logdepthbuf_fragment>
+  gl_FragColor=vec4(vCode,vVZ,0.0,1.0);
+}`});
+  ID.mat.defaultAttributeValues=Object.assign({},ID.mat.defaultAttributeValues,{aOwn:[0]});
+  ID.shared={uIdTex:{value:ID.rt.texture},uRes:{value:new THREE.Vector2(1,1)},uProj:{value:new THREE.Vector2(1,1)},uIdOn:{value:0},uView:{value:camera.matrixWorldInverse}};   // three does not set viewMatrix for sprites
+})();
+const OWNCODE=new Map(), OWNC=new WeakMap(), OWNL=[];
+const ownCode=k=>{let c=OWNCODE.get(k); if(c==null){c=OWNCODE.size+2; OWNCODE.set(k,c)} return c};
+const nsupKey=id=>{const m=NWDX.sup&&NWDX.sup.meta[id]; return m&&m[0]>=0?'x:shoe:'+m[0]:'x:nsup:'+id};
+const rangeKey=(t,id)=>t==='valve'?'valve:'+id:t==='noz'?'x:noz:'+id:t==='nsup'?nsupKey(id):'x:'+t+':'+id;
+function objKey(u){if(u.type==='pipe'||u.type==='joint') return 'line:'+u.line;
+  if(u.rid!=null) return rangeKey(u.type,u.rid);
+  if(u.type==='equip') return 'eq:'+u.i; if(u.type==='valve'&&u.i!=null) return 'valve:'+u.i;
+  if(u.type!=null&&u.i!=null) return 'x:'+u.type+':'+u.i; return null}
+function instKey(u,k){if(!u.map) return null; const id=u.map[u.ovMap?u.ovMap[k]:k]; if(id==null||typeof id==='object') return null; return u.type==='valve'?'valve:'+id:'x:'+u.type+':'+id}
+function idHook(r,s,c,g,m){if(m!==ID.mat) return; const d=OWNC.get(this)||{mode:0,code:1}, U=m.uniforms;
+  U.uMode.value=d.mode; U.uCode.value=d.code; U.uTex.value=d.tex||ID.dummy; U.uW.value=d.w||1; m.uniformsNeedUpdate=true}
+function prepOwn(o){if(OWNC.has(o)) return; const u=o.userData||{}; let d={mode:0,code:1};
+  if(u.ranges&&u.vr&&o.geometry&&o.geometry.attributes.position){const a=new Float32Array(o.geometry.attributes.position.count).fill(1); let any=false;
+    u.vr.forEach((R,id)=>{const c=OWNCODE.get(rangeKey(u.type,id)); if(c){any=true; a.fill(c,R.v0,R.v0+R.vn)}});
+    if(any){o.geometry.setAttribute('aOwn',new THREE.BufferAttribute(a,1)); d={mode:2,code:1}}}
+  else if(o.isInstancedMesh){const n=Math.max(o.count,1), W=Math.min(n,2048), H=Math.ceil(n/W), arr=new Float32Array(W*H*4); let any=false;
+    for(let k=0;k<o.count;k++){const key=instKey(u,k), c=(key&&OWNCODE.get(key))||1; if(c>1) any=true; arr[k*4]=c}
+    if(any){const tx=new THREE.DataTexture(arr,W,H,THREE.RGBAFormat,THREE.FloatType); tx.needsUpdate=true; d={mode:1,code:1,tex:tx,w:W}}}
+  else {const key=objKey(u), c=key&&OWNCODE.get(key); if(c) d={mode:0,code:c}}
+  OWNC.set(o,d); o.onBeforeRender=idHook}
+// a label's own pipe run: the straight run of its line through point p (model mm), merged over collinear pieces,
+// widened to cover flanges and lengthened into the elbows at both ends
+function runCaps(k,p){const L=M.lines[k]; if(!L) return [];
+  const segs=L.segs.filter(s=>s[7]!==2), P=new THREE.Vector3(p[0],p[1],p[2]), A=s=>new THREE.Vector3(s[0],s[1],s[2]), B=s=>new THREE.Vector3(s[3],s[4],s[5]);
+  const dist=s=>{const a=A(s), ab=B(s).sub(a), t=Math.max(0,Math.min(1,P.clone().sub(a).dot(ab)/Math.max(ab.lengthSq(),1e-9))); return a.addScaledVector(ab,t).distanceTo(P)};
+  const cand=segs.map(s=>[s,dist(s)]).filter(([s,d])=>d<=s[6]/2+150).sort((x,y)=>x[1]-y[1]).slice(0,3), caps=[];
+  cand.forEach(([s0])=>{let a=A(s0), b=B(s0); const dir=b.clone().sub(a); if(dir.lengthSq()<1) return; dir.normalize(); const used=new Set([s0]);
+    for(let grow=true;grow;){grow=false; for(const s of segs){if(used.has(s)) continue; const sa=A(s), sb=B(s), d=sb.clone().sub(sa); if(d.lengthSq()<1) continue; d.normalize(); if(Math.abs(d.dot(dir))<0.9995) continue;
+      if(sa.distanceTo(b)<=10){b=sb; used.add(s); grow=true} else if(sb.distanceTo(b)<=10){b=sa; used.add(s); grow=true}
+      else if(sa.distanceTo(a)<=10){a=sb; used.add(s); grow=true} else if(sb.distanceTo(a)<=10){a=sa; used.add(s); grow=true}}}
+    const od=s0[6], u=b.clone().sub(a).normalize(); a.addScaledVector(u,-od*1.5); b.addScaledVector(u,od*1.5);
+    if(!caps.some(c=>c.a0.distanceTo(a)<20&&c.b0.distanceTo(b)<20)) caps.push({a0:a,b0:b,a:V(a.x,a.y,a.z),b:V(b.x,b.y,b.z),r:(od/2+Math.max(60,od*.5))*S})});
+  return caps.slice(0,3)}
+const lineOf=s=>{if(!s) return null; s=String(s).trim(); if(M.lines[s]) return s; const m=s.match(/^[A-Za-z]+-\d{6}/); return m&&M.lines[m[0]]?m[0]:null};
+const firstLine=s=>{for(const t of String(s||'').split(/[、,，;；]/)){const k=lineOf(t); if(k) return k} return null};
+const eqOf=s=>{const out=[]; String(s||'').split(/[、,，;；]/).forEach(t=>{t=t.trim(); if(!t) return; const ab=t.match(/^([A-Z]+-?\d{4})([A-Z])\/([A-Z])/); (ab?[ab[1]+ab[2],ab[1]+ab[3]]:[t]).forEach(x=>{M.equip.forEach((e,i)=>{if(e.tag===x) out.push('eq:'+i)})})}); return out};
+function ownerOf(d){const keys=[]; let ln=null, lp=null;
+  if(d.k) keys.push(...d.k);
+  if(d.v!=null){const v=XM.valves[d.v]; keys.push('valve:'+d.v); ln=lineOf(v[10]); lp=[v[0],v[1],v[2]]}
+  if(d.ins!=null){const t=XM.instr[d.ins]; keys.push('x:instr:'+d.ins); if(t[4]==='tank') keys.push(...eqOf(t[5])); else {ln=lineOf(t[5]); lp=[t[0],t[1],t[2]]}}
+  if(d.noz!=null){const m=NWDX.noz.meta[d.noz]; keys.push('x:noz:'+d.noz,...eqOf(m[0])); ln=firstLine(m[5]); lp=[m[9],m[10],m[6]]}
+  if(d.nozx!=null){const n=XM.nozlab[d.nozx]; keys.push('x:nozx:'+d.nozx,...eqOf(n[0])); ln=firstLine(n[5]); lp=[n[6],n[7],n[8]]}
+  if(d.rs!=null){const sh=[]; (XM.shoes||[]).forEach((s,j)=>{if(s[11]===d.rs) sh.push(j)}); sh.slice(0,3).forEach(j=>keys.push('x:shoe:'+j)); if(sh.length) ln=lineOf(XM.shoes[sh[0]][10]); lp=d.p}
+  if(d.nwdeq!=null) NWDX.eqExtra.forEach((g,j)=>{if(g.m[0]===d.nwdeq) keys.push('x:nwdeq:'+j)});
+  const caps=ln&&lp?runCaps(ln,lp):[];
+  return {keys:[...new Set(keys)].slice(0,4),line:caps.length?'line:'+ln:null,caps}}
+const LBL_PARS=`uniform sampler2D uIdTex; uniform vec2 uRes; uniform vec2 uProj; uniform float uIdOn; uniform mat4 uView;
+uniform vec4 uOwn; uniform float uLine; uniform vec3 uCapA[3]; uniform vec3 uCapB[3]; uniform float uCapR[3]; uniform int uCapN;
+varying float vVZ;
+float capD_(vec3 p,vec3 a,vec3 b){vec3 ab=b-a; float t=clamp(dot(p-a,ab)/max(dot(ab,ab),1e-9),0.0,1.0); return length(p-(a+ab*t));}`;
+const LBL_TEST=`if(uIdOn>0.5){vec4 s_=texture2D(uIdTex,gl_FragCoord.xy/uRes);
+  if(s_.g>0.0&&s_.g<vVZ-0.005){float c_=floor(s_.r+0.5); bool own_=(c_==uOwn.x||c_==uOwn.y||c_==uOwn.z||c_==uOwn.w);
+    if(!own_&&c_==uLine){vec2 nd_=gl_FragCoord.xy/uRes*2.0-1.0; vec3 pv_=vec3(nd_.x*s_.g/uProj.x,nd_.y*s_.g/uProj.y,-s_.g);
+      for(int i_=0;i_<3;i_++){if(i_>=uCapN) break; vec3 a_=(uView*vec4(uCapA[i_],1.0)).xyz, b_=(uView*vec4(uCapB[i_],1.0)).xyz; if(capD_(pv_,a_,b_)<uCapR[i_]) own_=true;}}
+    if(!own_) discard;}}`;
+function ownLabel(t){const o=ownerOf(t.userData.own), c=o.keys.map(ownCode); while(c.length<4) c.push(-1);
+  const z=new THREE.Vector3(), cA=[0,1,2].map(i=>o.caps[i]?o.caps[i].a:z), cB=[0,1,2].map(i=>o.caps[i]?o.caps[i].b:z), cR=[0,1,2].map(i=>o.caps[i]?o.caps[i].r:0);
+  const U={uOwn:{value:new THREE.Vector4(c[0],c[1],c[2],c[3])},uLine:{value:o.line?ownCode(o.line):-1},uCapA:{value:cA},uCapB:{value:cB},uCapR:{value:cR},uCapN:{value:o.caps.length}};
+  t.userData.owner=o; const m=t.material; m.depthTest=false;
+  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U,ID.shared);
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying float vVZ;').replace('#include <fog_vertex>','vVZ=-mvPosition.z;\n#include <fog_vertex>');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+LBL_PARS).replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n'+LBL_TEST)};
+  m.customProgramCacheKey=()=>'ownlbl'; m.needsUpdate=true; OWNL.push(t)}
+if(ID.ok){
+  if(NWDX.noz&&NOZL.length===NWDX.noz.meta.length+(XM.nozlab||[]).length){NWDX.noz.meta.forEach((m,j)=>NOZL[j].userData.own={noz:j}); (XM.nozlab||[]).forEach((n,i)=>NOZL[NWDX.noz.meta.length+i].userData.own={nozx:i})}
+  else if(!NWDX.noz&&NOZL.length===(XM.nozlab||[]).length) NOZL.forEach((t,i)=>t.userData.own={nozx:i});
+  if(rsLabels.length===(XM.rsanchor||[]).length) (XM.rsanchor||[]).forEach(([rs,x,y,z],i)=>rsLabels[i].userData.own={rs,p:[x,y,z]});
+  scene.children.forEach(t=>{if(t.isSprite&&t.userData.own) ownLabel(t)});
+}
+const _isz=new THREE.Vector2(); let idSig='';
+function idUpdate(){if(!ID.ok) return;
+  const e=camera.matrixWorld.elements, p=camera.projectionMatrix.elements, sig=e.join(',')+'|'+p[0]+','+p[5]+'|'+clipPlane.constant;
+  if(!idDirty&&sig===idSig) return;
+  if(!OWNL.some(t=>t.visible)){ID.shared.uIdOn.value=0; idSig=''; return}
+  idDirty=false; idSig=sig;
+  renderer.getDrawingBufferSize(_isz); if(ID.rt.width!==_isz.x||ID.rt.height!==_isz.y) ID.rt.setSize(_isz.x,_isz.y);
+  ID.shared.uRes.value.copy(_isz); ID.shared.uProj.value.set(p[0],p[5]);
+  const hid=[];
+  scene.traverseVisible(o=>{if(o===scene) return; if(o.isSprite||o.isLine||o.isPoints){hid.push(o); return}
+    if(o.isMesh){const m=Array.isArray(o.material)?o.material[0]:o.material;
+      if(!m||m.visible===false||m.colorWrite===false||m.depthWrite===false||m.depthTest===false||(m.transparent&&m.opacity<.5)){hid.push(o); return}
+      prepOwn(o)}});
+  hid.forEach(o=>o.visible=false);
+  const bg=scene.background, rt0=renderer.getRenderTarget(), cc=renderer.getClearColor(new THREE.Color()), ca=renderer.getClearAlpha();
+  scene.background=null; scene.overrideMaterial=ID.mat; renderer.setRenderTarget(ID.rt); renderer.setClearColor(0x000000,0); renderer.clear(true,true,false);
+  renderer.render(scene,camera);
+  scene.overrideMaterial=null; scene.background=bg; renderer.setRenderTarget(rt0); renderer.setClearColor(cc,ca);
+  hid.forEach(o=>o.visible=true); ID.shared.uIdOn.value=1}
+window.__own={ID,OWNL,OWNCODE,idUpdate:()=>{idDirty=true; idUpdate()}};
+
 /* ---------- loop ---------- */
 $('#loading').remove();
 function frame(t){
@@ -1620,7 +1748,7 @@ function frame(t){
   if(pivot.visible){pivot.position.copy(controls.pivot); pivot.scale.setScalar(camera.position.distanceTo(controls.pivot)*.006); needs=true}
   if(WM.tick(performance.now())) needs=true;
   if(FLOW.enabled&&FLOW.any){const now=performance.now(); if(now-FLOW.last>33){FLOW.last=now; FLOW.t.value=now/1000; needs=true}}
-  if(needs){applyLOD(); renderer.render(scene,camera); needs=false}
+  if(needs){applyLOD(); idUpdate(); renderer.render(scene,camera); needs=false}
 }
 resize(); setClip(16);
 const m=location.hash.match(/^#i(\d+)$/); if(m){const i=M.issues.findIndex(x=>x.id===+m[1]); if(i>=0) setTimeout(()=>selectIssue(i),300)}
